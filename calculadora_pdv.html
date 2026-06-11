@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora PDV — Nuvem PDV</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .header {
+    margin-bottom: 24px;
+  }
+  .header .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #1a5aff;
+    margin-bottom: 6px;
+  }
+  .header h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: #111;
+    line-height: 1.2;
+  }
+  .header p {
+    margin-top: 8px;
+    font-size: 14px;
+    color: #777;
+    line-height: 1.5;
+  }
+
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-bottom: 20px;
+  }
+
+  .field {
+    margin-bottom: 18px;
+  }
+  .field:last-child { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #444;
+    margin-bottom: 7px;
+  }
+  label span {
+    font-weight: 400;
+    color: #aaa;
+    font-size: 12px;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+  .input-wrap .prefix {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    color: #777;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .input-wrap .suffix {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: #aaa;
+    pointer-events: none;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    padding: 11px 14px 11px 36px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #111;
+    outline: none;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus {
+    border-color: #1a5aff;
+  }
+  input.has-suffix {
+    padding-right: 50px;
+  }
+
+  /* resultado */
+  .result-card {
+    background: white;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+    transition: all 0.3s ease;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+    margin-bottom: 20px;
+  }
+  .result-col {
+    padding: 0 8px;
+    border-right: 1px solid #f0f0f0;
+  }
+  .result-col:first-child { padding-left: 0; }
+  .result-col:last-child { border-right: none; padding-right: 0; }
+
+  .result-col .col-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #bbb;
+    margin-bottom: 12px;
+  }
+
+  .result-row {
+    margin-bottom: 10px;
+  }
+  .result-row .row-label {
+    font-size: 11px;
+    color: #aaa;
+    margin-bottom: 2px;
+  }
+  .result-row .row-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: #222;
+  }
+  .result-row .row-value.muted { color: #bbb; font-weight: 400; }
+
+  .divider {
+    height: 1px;
+    background: #f0f0f0;
+    margin: 14px 0;
+  }
+
+  .total-row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .total-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #aaa;
+  }
+  .total-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: #111;
+  }
+
+  /* economia / prejuízo */
+  .verdict {
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.3s;
+  }
+  .verdict.ganho {
+    background: #edfaf3;
+  }
+  .verdict.perda {
+    background: #fff3f3;
+  }
+  .verdict.neutro {
+    background: #f5f5f5;
+  }
+  .verdict-icon {
+    font-size: 28px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .verdict-text .verdict-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 3px;
+  }
+  .verdict.ganho .verdict-title { color: #0e7a45; }
+  .verdict.perda .verdict-title { color: #c0392b; }
+  .verdict.neutro .verdict-title { color: #666; }
+
+  .verdict-text .verdict-value {
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+  .verdict.ganho .verdict-value { color: #0e7a45; }
+  .verdict.perda .verdict-value { color: #c0392b; }
+  .verdict.neutro .verdict-value { color: #444; }
+
+  .verdict-text .verdict-sub {
+    font-size: 12px;
+    color: #888;
+    margin-top: 2px;
+  }
+
+  .breakeven-note {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #aaa;
+    text-align: center;
+    line-height: 1.5;
+  }
+  .breakeven-note strong { color: #666; }
+
+  /* nuvem fixo */
+  .nuvem-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #eef2ff;
+    color: #1a5aff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+
+  .placeholder-text {
+    text-align: center;
+    color: #ccc;
+    font-size: 14px;
+    padding: 20px 0;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="eyebrow">Nuvem PDV</div>
+    <h1>Calculadora de migração</h1>
+    <p>Insira os dados do concorrente para ver se o cliente ganha ou perde migrando para o Nuvem PDV.</p>
+  </div>
+
+  <!-- inputs concorrente -->
+  <div class="card">
+    <div class="card-title">Concorrente</div>
+
+    <div class="field">
+      <label>Mensalidade <span>(assinatura mensal fixa)</span></label>
+      <div class="input-wrap">
+        <span class="prefix">R$</span>
+        <input type="number" id="inp-mensalidade" placeholder="0" min="0" step="1">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Ticket médio por pedido <span>(valor médio de cada venda)</span></label>
+      <div class="input-wrap">
+        <span class="prefix">R$</span>
+        <input type="number" id="inp-ticket" placeholder="0" min="0" step="1">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Faturamento mensal <span>(GMV total do mês)</span></label>
+      <div class="input-wrap">
+        <span class="prefix">R$</span>
+        <input type="number" id="inp-gmv" placeholder="0" min="0" step="100">
+      </div>
+    </div>
+  </div>
+
+  <!-- resultado -->
+  <div class="result-card" id="result-card">
+    <div class="placeholder-text" id="placeholder">Preencha os campos acima para ver a comparação ↑</div>
+
+    <div id="result-content" style="display:none">
+      <div class="nuvem-badge">✦ Plano Plus — Nuvem PDV</div>
+
+      <div class="result-grid">
+        <div class="result-col">
+          <div class="col-label">Item</div>
+          <div class="result-row"><div class="row-label">Mensalidade</div></div>
+          <div class="result-row"><div class="row-label">Taxa variável</div></div>
+          <div class="result-row"><div class="row-label">Custo variável</div><div class="row-label" id="lbl-pedidos" style="font-size:10px;color:#ccc;"></div></div>
+          <div class="divider"></div>
+          <div class="total-label">Total</div>
+        </div>
+
+        <div class="result-col">
+          <div class="col-label">Concorrente</div>
+          <div class="result-row"><div class="row-value" id="r-conc-fixo">—</div></div>
+          <div class="result-row"><div class="row-value muted">—</div></div>
+          <div class="result-row"><div class="row-value muted">R$ 0</div></div>
+          <div class="divider"></div>
+          <div class="total-value" id="r-conc-total">—</div>
+        </div>
+
+        <div class="result-col">
+          <div class="col-label">Nuvem PDV</div>
+          <div class="result-row"><div class="row-value">R$ 69</div></div>
+          <div class="result-row"><div class="row-value">0,25%</div></div>
+          <div class="result-row"><div class="row-value" id="r-nuv-variavel">—</div><div class="row-label" id="lbl-calculo" style="font-size:10px;color:#ccc;margin-top:1px;"></div></div>
+          <div class="divider"></div>
+          <div class="total-value" id="r-nuv-total">—</div>
+        </div>
+      </div>
+
+      <div class="verdict neutro" id="verdict">
+        <div class="verdict-icon" id="verdict-icon">💰</div>
+        <div class="verdict-text">
+          <div class="verdict-title" id="verdict-title">—</div>
+          <div class="verdict-value" id="verdict-value">—</div>
+          <div class="verdict-sub" id="verdict-sub">por mês</div>
+        </div>
+      </div>
+
+      <div class="breakeven-note" id="breakeven-note"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const fmtBRL = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+
+  const NUVM_FIXO = 69;
+  const NUVM_PCT  = 0.0025;
+
+  function calc() {
+    const mensalidade = parseFloat(document.getElementById('inp-mensalidade').value) || 0;
+    const ticket      = parseFloat(document.getElementById('inp-ticket').value) || 0;
+    const gmv         = parseFloat(document.getElementById('inp-gmv').value) || 0;
+
+    const placeholder = document.getElementById('placeholder');
+    const content     = document.getElementById('result-content');
+
+    if (!mensalidade && !ticket && !gmv) {
+      placeholder.style.display = 'block';
+      content.style.display = 'none';
+      return;
+    }
+    placeholder.style.display = 'none';
+    content.style.display = 'block';
+
+    const pedidos = ticket > 0 ? Math.round(gmv / ticket) : 0;
+    const nuvVariavel = gmv * NUVM_PCT;
+    const nuvTotal    = NUVM_FIXO + nuvVariavel;
+    const diff        = mensalidade - nuvTotal; // positivo = ganha na Nuvem
+
+    // preenche tabela
+    document.getElementById('r-conc-fixo').textContent   = fmtBRL(mensalidade);
+    document.getElementById('r-conc-total').textContent  = fmtBRL(mensalidade);
+    document.getElementById('r-nuv-variavel').textContent = fmtBRL(nuvVariavel);
+    document.getElementById('r-nuv-total').textContent   = fmtBRL(nuvTotal);
+
+    if (pedidos > 0) {
+      document.getElementById('lbl-pedidos').textContent  = pedidos.toLocaleString('pt-BR') + ' pedidos';
+      document.getElementById('lbl-calculo').textContent  = pedidos.toLocaleString('pt-BR') + ' × R$ ' + (ticket * NUVM_PCT).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    } else {
+      document.getElementById('lbl-pedidos').textContent  = '';
+      document.getElementById('lbl-calculo').textContent  = '';
+    }
+
+    // verdict
+    const verdict = document.getElementById('verdict');
+    const verdictIcon  = document.getElementById('verdict-icon');
+    const verdictTitle = document.getElementById('verdict-title');
+    const verdictValue = document.getElementById('verdict-value');
+    const verdictSub   = document.getElementById('verdict-sub');
+    const breakNote    = document.getElementById('breakeven-note');
+
+    verdict.className = 'verdict';
+
+    if (Math.abs(diff) < 1) {
+      verdict.classList.add('neutro');
+      verdictIcon.textContent  = '⚖️';
+      verdictTitle.textContent = 'Empate';
+      verdictValue.textContent = 'R$ 0';
+      verdictSub.textContent   = 'custo idêntico no volume atual';
+    } else if (diff > 0) {
+      verdict.classList.add('ganho');
+      verdictIcon.textContent  = '✅';
+      verdictTitle.textContent = 'Cliente economiza';
+      verdictValue.textContent = fmtBRL(diff) + '/mês';
+      verdictSub.textContent   = 'migrando para o Nuvem PDV';
+    } else {
+      verdict.classList.add('perda');
+      verdictIcon.textContent  = '⚠️';
+      verdictTitle.textContent = 'Cliente pagaria a mais';
+      verdictValue.textContent = fmtBRL(Math.abs(diff)) + '/mês';
+      verdictSub.textContent   = 'no volume atual';
+    }
+
+    // ponto de equilíbrio
+    const breakeven = Math.ceil((mensalidade - NUVM_FIXO) / (ticket * NUVM_PCT));
+    const breakevenGMV = fmtBRL(breakeven * ticket);
+    if (breakeven > 0 && ticket > 0) {
+      breakNote.innerHTML = diff > 0
+        ? `O custo se iguala a partir de <strong>${breakeven.toLocaleString('pt-BR')} pedidos/mês</strong> (${breakevenGMV} em GMV)`
+        : `Abaixo de <strong>${breakeven.toLocaleString('pt-BR')} pedidos/mês</strong> (${breakevenGMV} em GMV) o Nuvem PDV seria mais barato`;
+    } else {
+      breakNote.innerHTML = '';
+    }
+  }
+
+  document.getElementById('inp-mensalidade').addEventListener('input', calc);
+  document.getElementById('inp-ticket').addEventListener('input', calc);
+  document.getElementById('inp-gmv').addEventListener('input', calc);
+</script>
+
+<!-- disclaimer -->
+<div style="max-width:560px;margin:16px auto 40px;padding:14px 18px;background:#fffbe6;border:1px solid #ffe58f;border-radius:12px;font-size:11px;color:#7d6200;line-height:1.6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <strong>⚠️ Uso interno — equipe comercial Nuvem PDV</strong><br>
+  Esta simulação é uma ferramenta de apoio à venda e considera exclusivamente os custos de plataforma do <strong>Plano Plus do Nuvem PDV</strong> (R$ 69/mês + 0,25% por transação), aplicável a vendas em <strong>lojas físicas</strong>. Os valores não contemplam taxas de meios de pagamento, custos de envio, planos da loja virtual Nuvemshop ou quaisquer outros serviços adicionais. Os resultados são estimativas baseadas nos dados inseridos e não constituem proposta comercial formal. Condições sujeitas a alteração — consulte sempre a tabela de preços vigente em <strong>pdv.nuvemshop.com.br</strong>.
+</div>
+
+</body>
+</html>
